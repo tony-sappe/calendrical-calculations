@@ -37,7 +37,7 @@ It is also possible the code is inefficient since I will not be spending signifi
 However, completing this provides a learning opportunity and confidence the algorithms and calculations are true to the source material.
 
 ### Dependencies
-- pyenv
+- pyenv (`pyenv activate pyenv-3.10`)
 - watchmen
 - Python 3.10
     - pyre

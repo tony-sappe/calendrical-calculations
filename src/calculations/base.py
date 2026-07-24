@@ -149,7 +149,7 @@ def day_of_week_from_fixed(fixed_date: Union[int, float]) -> int:
 
 
 def kday_on_or_before(k: int, fixed_date: Union[int, float]) -> int:
-    return fixed_date - day_of_week_from_fixed(fixed_date - k)
+    return round(fixed_date - day_of_week_from_fixed(fixed_date - k))
 
 
 def kday_on_or_after(k: int, fixed_date: Union[int, float]) -> int:
