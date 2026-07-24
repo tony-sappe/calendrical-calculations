@@ -69,7 +69,7 @@ class Coptic(Date):
         if self._month < 0 or self._month > 12:
             raise DateFormatException(f"{self.month} falls outside of the 1-13 valid months")
 
-        if self.day < 0 or self.day > self.month_duration:
+        if self.day < 1 or self.day > self.month_duration:
             raise DateFormatException(
                 f"{self.day} falls outside of {self.month_name}'s {self.month_duration} days"
             )
@@ -132,9 +132,11 @@ class Coptic(Date):
     def _date_from_fixed(self) -> None:
         """Calculate the Coptic YYYY-MM-DD from a fixed-date"""
 
-        self._year = floor((4 * (self.rata_die - self.epoch) + 1463) / 1461)
-        self.month = floor((self.rata_die - Coptic().from_date(self.year, 1, 1).fixed) / 30) + 2
-        self._day = self.rata_die + 1 - Coptic().from_date(self.year, self.month, 1).fixed
+        self.year = floor((4 * (self.rata_die - self.epoch) + 1463) / 1461)
+        self.month = (
+            floor((self.rata_die - Coptic().from_date(self.year, 1, 1).fixed) / 30) + 1
+        )
+        self.day = self.rata_die + 1 - Coptic().from_date(self.year, self.month, 1).fixed
 
 
 def coptic_leap_year(year: int) -> bool:

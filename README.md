@@ -36,10 +36,92 @@ It is very possible that much of the code is a poor duplication of existing avai
 It is also possible the code is inefficient since I will not be spending significant amounts of time to optimize.
 However, completing this provides a learning opportunity and confidence the algorithms and calculations are true to the source material.
 
-### Dependencies
-- pyenv (`pyenv activate pyenv-3.10`)
-- watchmen
-- Python 3.10
-    - pyre
-    - black
-- colorama
+### Runtime
+- Python 3.10+
+- Optional: [pyenv](https://github.com/pyenv/pyenv) (e.g. `pyenv activate pyenv-3.10`)
+
+### Dev dependencies
+Install test tooling (pytest, Hypothesis, coverage):
+
+```bash
+pip install -e ".[dev]"
+# or:
+pip install pytest hypothesis pytest-cov
+```
+
+Type-checking / formatting (optional, as previously used):
+- pyre
+- black
+
+
+## Testing
+
+This project uses **pytest** as the test runner and **Hypothesis** for property-based tests
+(round-trips, invariants, and cross-calendar agreement on Rata Die fixed dates).
+
+### Run all tests
+
+```bash
+pytest
+# If imports fail without an editable install:
+PYTHONPATH=src pytest
+```
+
+### Coverage
+
+```bash
+PYTHONPATH=src pytest --cov=calculations --cov-report=term-missing
+```
+
+Demo scripts under `calculations/hhpc*.py` are omitted from coverage.
+
+### Useful subsets
+
+```bash
+pytest tests/test_gregorian.py          # one calendar
+pytest -k hebrew                        # name filter
+pytest -m golden                        # known fixed vectors / epochs only
+pytest -m property                      # Hypothesis properties only
+pytest -m "not slow"                    # skip tests marked slow (if any)
+```
+
+### Reproducing a Hypothesis failure
+
+Hypothesis prints a seed and a minimal failing example. Re-run with:
+
+```bash
+pytest tests/test_roundtrips.py --hypothesis-seed=SEED
+```
+
+Or paste the `@example(...)` decorator Hypothesis suggests onto the test.
+
+### Layout
+
+```text
+tests/
+  conftest.py          # fixtures
+  helpers.py           # calendar registry + round-trip helpers
+  strategies.py        # Hypothesis strategies (valid dates per calendar)
+  goldens/             # known RD ↔ date tables (add book examples here)
+  test_*.py            # unit, conversion, property, and validation tests
+```
+
+### Adding tests for a new calendar
+
+1. Implement the calendar under `src/calculations/`.
+2. Register it in `tests/helpers.py` (`CALENDARS`).
+3. Add a valid-date strategy in `tests/strategies.py` and list it in `STRATEGIES`.
+4. Add golden vectors in `tests/goldens/<name>.py` (epochs + a few known dates).
+5. Add `tests/test_<name>.py` (mirror `test_julian.py` or `test_coptic.py`).
+6. Registry-driven round-trips (`test_roundtrips.py`) and fixed projections
+   (`test_conversions.py`) pick up the new calendar automatically once registered.
+
+### Golden vectors
+
+Known Rata Die ↔ date tables live in `tests/goldens/`. Prefer adding a golden row
+for any bug fix or example from *Calendrical Calculations* so regressions stay pinned.
+
+Markers:
+- `@pytest.mark.golden` — fixed known vectors
+- `@pytest.mark.property` — Hypothesis property tests
+- `@pytest.mark.slow` — large example budgets (optional)

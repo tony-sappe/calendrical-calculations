@@ -30,7 +30,9 @@ class Date(ABC):
         return self.fixed <= other.fixed
 
     def __eq__(self, other: "Date") -> bool:
-        return self.fixed == self.fixed
+        if not isinstance(other, Date):
+            return NotImplemented
+        return self.fixed == other.fixed
 
     def __ne__(self, other: "Date") -> bool:
         return self.fixed != other.fixed

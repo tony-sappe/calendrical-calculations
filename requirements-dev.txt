@@ -1,0 +1,4 @@
+# Dev / test dependencies (also available via: pip install -e ".[dev]")
+pytest>=7
+hypothesis>=6
+pytest-cov>=4

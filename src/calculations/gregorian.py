@@ -85,7 +85,7 @@ class Gregorian(Date):
         if self._month < 0 or self._month > 11:
             raise DateFormatException(f"{self.month} falls outside of the 1-12 valid months")
 
-        if self.day < 0 or self.day > self.month_duration:
+        if self.day < 1 or self.day > self.month_duration:
             raise DateFormatException(
                 f"{self.day} falls outside of {self.month_name}'s {self.month_duration} days"
             )

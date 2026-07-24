@@ -74,10 +74,19 @@ class ISO(Date):
         return ISO().from_fixed(int(other) - self.fixed)
 
     def _verify(self) -> None:
-        """Verify the legitimacy of the provided YYYY-MM-DD"""
+        """Verify the legitimacy of the provided year-week-day"""
 
         if self.week <= 0:
             raise DateFormatException(f"Week must be positive, not {self.week}")
+
+        max_week = 53 if iso_long_year(self._year) else 52
+        if self.week > max_week:
+            raise DateFormatException(
+                f"Week {self.week} falls outside of 1-{max_week} for ISO year {self._year}"
+            )
+
+        if self.day < 1 or self.day > 7:
+            raise DateFormatException(f"ISO day must be 1-7 (Monday-Sunday), not {self.day}")
 
     @property
     def week(self) -> int:
@@ -121,7 +130,8 @@ class ISO(Date):
         return self.rata_die
 
     def _fixed_from_date(self) -> Union[int, float]:
-        return nth_kday(self.week, SUNDAY, self.year - 1, DECEMBER, 28)
+        # nth Sunday before the week, plus ISO day (1=Monday … 7=Sunday)
+        return nth_kday(self.week, SUNDAY, self.year - 1, DECEMBER, 28) + self.day
 
     def _date_from_fixed(self) -> None:
         """Calculate the ISO YYYY-WW-DD from a fixed-date"""

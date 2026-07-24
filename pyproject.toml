@@ -1,0 +1,36 @@
+[project]
+name = "calendrical-calculations"
+version = "0.1.0"
+description = "Python utilities to convert between different calendar systems"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7",
+    "hypothesis>=6",
+    "pytest-cov>=4",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --strict-markers"
+markers = [
+    "golden: fixed known vectors and epoch tables",
+    "property: Hypothesis property-based tests",
+    "slow: larger Hypothesis example budgets",
+]
+
+[tool.coverage.run]
+source = ["calculations"]
+omit = [
+    "*/calculations/hhpc.py",
+    "*/calculations/hhpc-website.py",
+    "*/calculations/third_party.py",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true

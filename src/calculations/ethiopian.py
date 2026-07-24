@@ -69,7 +69,7 @@ class Ethiopic(Date):
         if self._month < 0 or self._month > 12:
             raise DateFormatException(f"{self.month} falls outside of the 1-13 valid months")
 
-        if self.day < 0 or self.day > self.month_duration:
+        if self.day < 1 or self.day > self.month_duration:
             raise DateFormatException(
                 f"{self.day} falls outside of {self.month_name}'s {self.month_duration} days"
             )
@@ -125,7 +125,7 @@ class Ethiopic(Date):
             - 1
             + 365 * (self.year - 1)
             + floor(self.year / 4)
-            + 30 * (self.month)
+            + 30 * self._month  # 0-based month ⇒ 30 * (month - 1)
             + self.day
         )
 

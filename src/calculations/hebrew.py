@@ -76,13 +76,13 @@ class Hebrew(Date):
 
         months_in_year = last_month_in_hebrew_year(self.year)
 
-        if self._month < 0 or self._month > months_in_year:
+        if self._month < 0 or self._month >= months_in_year:
             raise DateFormatException(
                 f"{self.month} falls outside of the 1-{months_in_year} valid months for the year"
             )
 
         days_in_month = last_day_of_hebrew_month(self.year, self.month)
-        if self.day < 0 or self.day > days_in_month:
+        if self.day < 1 or self.day > days_in_month:
             raise DateFormatException(
                 f"{self.day} falls outside of {self.month_name}'s {days_in_month} days"
             )
