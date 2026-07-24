@@ -48,16 +48,18 @@ class Gregorian(Date):
         self._day = None
         self.rata_die = None
 
+    def _reset_month_lengths(self) -> None:
+        self.month_lengths = copy(JULIAN_MONTH_LENGTHS)
+        if self._year is not None and gregorian_leap_year(self._year):
+            self.month_lengths[FEBRUARY - 1] += 1  # 28 -> 29
+
     def from_date(self, y: int, m: int, d: int) -> "Gregorian":
         """Poor-man's Constructor when providing YYYY-MM-DD"""
         self._year = int(y)
         self._month = int(m) - 1
         self._day = int(d)
+        self._reset_month_lengths()
         self.rata_die = self._fixed_from_date()
-
-        if self.is_leapyear:
-            self.month_lengths[FEBRUARY - 1] += 1  # 28 -> 29
-
         self._verify()
         return self
 
@@ -65,6 +67,7 @@ class Gregorian(Date):
         """Poor-man's Constructor when providing Rata Die Fixed Date"""
         self.rata_die = floor(fixed_date)
         self._date_from_fixed()
+        self._reset_month_lengths()
         return self
 
     def __repr__(self) -> str:

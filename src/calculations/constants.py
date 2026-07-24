@@ -97,7 +97,8 @@ RISHON, SHENI, SHELISHI, REVII, HAMISHI, SHISHI, SHABBAT = 0, 1, 2, 3, 4, 5, 6  
 class Epoch:                        # Gregorian Equivalent
     Babylonian: int = -113502       # March 29, -310
     Coptic: int = 103605            # August 29, 284
-    Egyption: int = -272787         # February 18, -746
+    Egyptian: int = -272787         # February 18, -746
+    Egyption: int = -272787         # deprecated alias of Egyptian (historical typo)
     Ethiopic: int = 2796            # August 27, 8
     Gregorian: int = 1              # January 1, 1
     Hebrew: int = -1373427          # September 7, -3760

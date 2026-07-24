@@ -52,7 +52,7 @@ class Hebrew(Date):
 
     def from_fixed(self, fixed_date: Union[int, float]) -> "Hebrew":
         """Poor-man's Constructor when providing Rata Die Fixed Date"""
-        self.rata_die = fixed_date
+        self.rata_die = floor(fixed_date)
         self._date_from_fixed()
         return self
 
@@ -94,8 +94,9 @@ class Hebrew(Date):
 
     @property
     def month_name(self) -> str:
-        if self.is_leapyear:
-            self.month_names[11] = "Adar I"
+        # Do not mutate the class-level month_names list (leap vs common Adar)
+        if self._month == ADAR - 1 and self.is_leapyear:
+            return "Adar I"
         return self.month_names[self._month]
 
     @property
@@ -116,8 +117,8 @@ class Hebrew(Date):
 
     @property
     def month_duration(self) -> int:
-        """Obtain the number of days in the month"""
-        return self.month_lengths[self._month]
+        """Obtain the number of days in the month for this year"""
+        return last_day_of_hebrew_month(self.year, self.month)
 
     @property
     def is_leapyear(self) -> bool:
@@ -177,7 +178,7 @@ class Hebrew(Date):
                 m += 1
 
         self.month = m
-        self.day = self.rata_die - Hebrew().from_date(self.year, self.month, 1).fixed + 1
+        self.day = int(self.rata_die - Hebrew().from_date(self.year, self.month, 1).fixed + 1)
 
 
 def hebrew_leap_year(year: int) -> bool:

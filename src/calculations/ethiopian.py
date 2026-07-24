@@ -32,23 +32,26 @@ class Ethiopic(Date):
         self._day = None
         self.rata_die = None
 
+    def _reset_month_lengths(self) -> None:
+        self.month_lengths = copy(ETHIOPIC_MONTH_LENGTHS)
+        if self._year is not None and ethiopic_leap_year(self._year):
+            self.month_lengths[EPAGOMENE - 1] += 1  # 5 -> 6
+
     def from_date(self, y: int, m: int, d: int) -> "Ethiopic":
         """Poor-man's Constructor when providing YYYY-MM-DD"""
         self._year = int(y)
         self._month = int(m) - 1
         self._day = int(d)
+        self._reset_month_lengths()
         self.rata_die = self._fixed_from_date()
-
-        if self.is_leapyear:
-            self.month_lengths[EPAGOMENE - 1] += 1  # 5 -> 6
-
         self._verify()
         return self
 
     def from_fixed(self, fixed_date: Union[int, float]) -> "Ethiopic":
         """Poor-man's Constructor when providing Rata Die Fixed Date"""
-        self.rata_die = fixed_date
+        self.rata_die = floor(fixed_date)
         self._date_from_fixed()
+        self._reset_month_lengths()
         return self
 
     def __repr__(self) -> str:
@@ -136,7 +139,7 @@ class Ethiopic(Date):
         self.month = (
             floor((self.rata_die - Ethiopic().from_date(self.year, 1, 1).fixed) / 30) + 1
         )
-        self.day = self.rata_die + 1 - Ethiopic().from_date(self.year, self.month, 1).fixed
+        self.day = int(self.rata_die + 1 - Ethiopic().from_date(self.year, self.month, 1).fixed)
 
 
 def ethiopic_leap_year(year: int) -> bool:

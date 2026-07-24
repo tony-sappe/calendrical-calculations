@@ -35,6 +35,8 @@ class Date(ABC):
         return self.fixed == other.fixed
 
     def __ne__(self, other: "Date") -> bool:
+        if not isinstance(other, Date):
+            return NotImplemented
         return self.fixed != other.fixed
 
     def __gt__(self, other: "Date") -> bool:

@@ -40,23 +40,26 @@ class Julian(Date):
         self._day = None
         self.rata_die = None
 
+    def _reset_month_lengths(self) -> None:
+        self.month_lengths = copy(JULIAN_MONTH_LENGTHS)
+        if self._year is not None and julian_leap_year(self._year):
+            self.month_lengths[FEBRUARY - 1] += 1  # 28 -> 29
+
     def from_date(self, y: int, m: int, d: int) -> "Julian":
         """Poor-man's Constructor when providing YYYY-MM-DD"""
         self._year = int(y)
         self._month = int(m) - 1
         self._day = int(d)
+        self._reset_month_lengths()
         self.rata_die = self._fixed_from_date()
-
-        if self.is_leapyear:
-            self.month_lengths[FEBRUARY - 1] += 1  # 28 -> 29
-
         self._verify()
         return self
 
     def from_fixed(self, fixed_date: Union[int, float]) -> "Julian":
         """Poor-man's Constructor when providing Rata Die Fixed Date"""
-        self.rata_die = fixed_date
+        self.rata_die = floor(fixed_date)
         self._date_from_fixed()
+        self._reset_month_lengths()
         return self
 
     def __repr__(self) -> str:
