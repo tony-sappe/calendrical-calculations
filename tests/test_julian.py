@@ -48,5 +48,6 @@ def test_year_zero_rejected():
 
 @pytest.mark.golden
 def test_arithmetic():
-    assert Julian().from_fixed(30) - Julian().from_fixed(10) == Julian().from_fixed(20)
-    assert Julian().from_fixed(30) + Julian().from_fixed(10) == Julian().from_fixed(40)
+    assert Julian().from_fixed(30) - Julian().from_fixed(10) == 20
+    assert Julian().from_fixed(30) + 10 == Julian().from_fixed(40)
+    assert Julian().from_fixed(30) - 10 == Julian().from_fixed(20)

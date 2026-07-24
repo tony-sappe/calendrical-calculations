@@ -1,4 +1,5 @@
 from abc import ABC
+from dataclasses import dataclass
 from math import floor
 from typing import Union
 
@@ -7,6 +8,44 @@ from .constants import SUNDAY, Epoch, JANUARY, DECEMBER, THURSDAY
 
 class DateFormatException(Exception):
     pass
+
+
+@dataclass(frozen=True)
+class Duration:
+    """Calendar offset for date arithmetic.
+
+    A plain ``int`` used with ``Date`` is treated as a number of **days**.
+    Use ``Duration`` when shifting by months and/or years as well.
+
+    Examples:
+        date + 10
+        date + Duration(days=10)
+        date + Duration(years=1, months=2, days=3)
+        date - Duration(months=1)
+    """
+
+    days: int = 0
+    months: int = 0
+    years: int = 0
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "days", int(self.days))
+        object.__setattr__(self, "months", int(self.months))
+        object.__setattr__(self, "years", int(self.years))
+
+    def negated(self) -> "Duration":
+        return Duration(days=-self.days, months=-self.months, years=-self.years)
+
+    @staticmethod
+    def coerce(value: Union["Duration", int, float]) -> "Duration":
+        if isinstance(value, Duration):
+            return value
+        # bool is a subclass of int; reject it as a duration
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(
+                f"Duration must be an int (days) or Duration, not {type(value).__name__}"
+            )
+        return Duration(days=int(value))
 
 
 class Date(ABC):
@@ -48,6 +87,61 @@ class Date(ABC):
     def __int__(self):
         return self.rata_die
 
+    def __add__(self, other: Union["Duration", int, float]) -> "Date":
+        if isinstance(other, Date):
+            raise TypeError(
+                "Cannot add two Date instances; add an int day count or a Duration"
+            )
+        if not isinstance(other, Duration) and (
+            isinstance(other, bool) or not isinstance(other, (int, float))
+        ):
+            return NotImplemented
+        return self.shift(Duration.coerce(other))
+
+    def __radd__(self, other: Union["Duration", int, float]) -> "Date":
+        return self.__add__(other)
+
+    def __sub__(self, other: Union["Date", "Duration", int, float]):
+        if isinstance(other, Date):
+            return int(self.fixed) - int(other.fixed)
+        if not isinstance(other, Duration) and (
+            isinstance(other, bool) or not isinstance(other, (int, float))
+        ):
+            return NotImplemented
+        return self.shift(Duration.coerce(other).negated())
+
+    def __rsub__(self, other: Union["Date", "Duration", int, float]):
+        # ``date - date`` is handled by __sub__; bare int - date is not supported
+        if isinstance(other, Date):
+            return int(other.fixed) - int(self.fixed)
+        return NotImplemented
+
+    def shift(
+        self,
+        duration: Union[Duration, int, float, None] = None,
+        *,
+        days: int = 0,
+        months: int = 0,
+        years: int = 0,
+    ) -> "Date":
+        """Return a new date offset by the given duration.
+
+        ``duration`` may be a ``Duration`` or an int (days). Keyword
+        ``days`` / ``months`` / ``years`` are an alternative to building a
+        ``Duration`` explicitly. If both are given, they are added.
+        """
+        if duration is None:
+            dur = Duration(days=days, months=months, years=years)
+        else:
+            dur = Duration.coerce(duration)
+            if days or months or years:
+                dur = Duration(
+                    days=dur.days + days,
+                    months=dur.months + months,
+                    years=dur.years + years,
+                )
+        return _apply_duration(self, dur)
+
     def is_leapyear(self) -> bool:
         raise NotImplementedError()
 
@@ -78,6 +172,82 @@ class Date(ABC):
     @property
     def fixed(self):
         raise NotImplementedError()
+
+
+def _months_per_year_for(date: "Date", year: int) -> int:
+    """How many months the calendar uses in ``year`` (12, 13, or Hebrew 12/13)."""
+    name = type(date).__name__
+    if name in ("Coptic", "Ethiopic"):
+        return 13
+    if name == "Hebrew":
+        # Local import avoids circular dependency at module load
+        from .hebrew import last_month_in_hebrew_year
+
+        return last_month_in_hebrew_year(year)
+    # Gregorian, Julian, and other 12-month civil-style calendars
+    return 12
+
+
+def _from_ymd_clamped(date: "Date", year: int, month: int, day: int) -> "Date":
+    """Construct the same calendar type, reducing day until the date is valid."""
+    cls = type(date)
+    last_error: Exception | None = None
+    for d in range(day, 0, -1):
+        try:
+            return cls().from_date(year, month, d)
+        except (DateFormatException, ValueError) as exc:
+            last_error = exc
+            continue
+    raise DateFormatException(
+        f"Cannot form a valid {cls.__name__} date near {year}-{month}-{day}"
+    ) from last_error
+
+
+def _apply_duration(date: "Date", duration: Duration) -> "Date":
+    """Apply years/months in calendar components, then days on the fixed timeline."""
+    cls = type(date)
+
+    # ISO week dates: years adjust the ISO year; months are not defined.
+    if type(date).__name__ == "ISO":
+        if duration.months != 0:
+            raise TypeError(
+                "ISO week dates do not support month offsets; use days and/or years"
+            )
+        year = date.year + duration.years
+        week = date.week
+        day = date.day
+        # Clamp week 53 if the target year is not long (iso_long_year defined below)
+        max_week = 53 if iso_long_year(year) else 52
+        if week > max_week:
+            week = max_week
+        result = cls().from_date(year, week, day)
+        if duration.days:
+            result = cls().from_fixed(int(result.fixed) + duration.days)
+        return result
+
+    if duration.years == 0 and duration.months == 0:
+        return cls().from_fixed(int(date.fixed) + duration.days)
+
+    year = date.year + duration.years
+    month = date.month
+    day = date.day
+
+    # Walk month-by-month so Hebrew 12/13-month years stay consistent
+    step = 1 if duration.months >= 0 else -1
+    for _ in range(abs(duration.months)):
+        month += step
+        months_in_year = _months_per_year_for(date, year)
+        if month > months_in_year:
+            month = 1
+            year += 1
+        elif month < 1:
+            year -= 1
+            month = _months_per_year_for(date, year)
+
+    result = _from_ymd_clamped(date, year, month, day)
+    if duration.days:
+        result = cls().from_fixed(int(result.fixed) + duration.days)
+    return result
 
 
 def rd(tee: int) -> int:

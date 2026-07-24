@@ -72,17 +72,22 @@ class TestOrderingAndIndex:
 
 
 class TestArithmetic:
-    def test_add_sub_fixed(self):
-        assert Gregorian().from_fixed(30) - Gregorian().from_fixed(10) == Gregorian().from_fixed(
-            20
-        )
-        assert Gregorian().from_fixed(30) + Gregorian().from_fixed(10) == Gregorian().from_fixed(
-            40
-        )
+    def test_add_sub_day_counts(self):
+        assert Gregorian().from_fixed(30) + 10 == Gregorian().from_fixed(40)
+        assert Gregorian().from_fixed(30) - 10 == Gregorian().from_fixed(20)
+        assert 10 + Gregorian().from_fixed(30) == Gregorian().from_fixed(40)
+
+    def test_date_minus_date_is_day_count(self):
+        assert Gregorian().from_fixed(30) - Gregorian().from_fixed(10) == 20
         assert (
-            Gregorian().from_fixed(103605) - Gregorian().from_date(284, 8, 29)
-            == Gregorian().from_fixed(0)
+            Gregorian().from_fixed(103605) - Gregorian().from_date(284, 8, 29) == 0
         )
+
+    def test_cannot_add_two_dates(self):
+        a = Gregorian().from_fixed(30)
+        b = Gregorian().from_fixed(10)
+        with pytest.raises(TypeError, match="Cannot add two Date"):
+            _ = a + b
 
 
 class TestKDayHelpers:

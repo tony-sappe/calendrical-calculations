@@ -73,15 +73,6 @@ class Gregorian(Date):
     def __repr__(self) -> str:
         return f"Gregorian({self.year:04}, {self.month:02}, {self.day:02})"
 
-    def __add__(self, other: Union[Date, int, float]) -> Date:
-        return Gregorian().from_fixed(self.fixed + int(other))
-
-    def __sub__(self, other: Union[Date, int, float]) -> Date:
-        return Gregorian().from_fixed(self.fixed - int(other))
-
-    def __rsub__(self, other: Union[Date, int, float]) -> Date:
-        return Gregorian().from_fixed(int(other) - self.fixed)
-
     def _verify(self) -> None:
         """Verify the legitimacy of the provided YYYY-MM-DD"""
 

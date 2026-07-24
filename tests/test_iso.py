@@ -61,5 +61,6 @@ def test_days_in_week_are_distinct():
 
 @pytest.mark.golden
 def test_arithmetic():
-    assert ISO().from_fixed(30) - ISO().from_fixed(10) == ISO().from_fixed(20)
-    assert ISO().from_fixed(30) + ISO().from_fixed(10) == ISO().from_fixed(40)
+    assert ISO().from_fixed(30) - ISO().from_fixed(10) == 20
+    assert ISO().from_fixed(30) + 10 == ISO().from_fixed(40)
+    assert ISO().from_fixed(30) - 10 == ISO().from_fixed(20)

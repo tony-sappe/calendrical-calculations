@@ -54,6 +54,22 @@ Type-checking / formatting (optional, as previously used):
 - black
 
 
+## Date arithmetic
+
+Dates combine with **durations**, not with other dates:
+
+| Expression | Result |
+|------------|--------|
+| `date + 10` / `date - 10` | Shift by 10 **days** (Rata Die) |
+| `date + Duration(days=1, months=2, years=1)` | Shift by Y/M/D components |
+| `date.shift(years=1, months=2, days=3)` | Same, via method keywords |
+| `date1 - date2` | Integer **day count** (`date1.fixed - date2.fixed`) |
+| `date1 + date2` | **TypeError** (not supported) |
+
+`Duration` is defined in `calculations.base`. Month/year shifts use the calendar’s own month structure (Hebrew 12/13, Coptic/Ethiopic 13, etc.) and clamp the day when the target month is shorter (e.g. Jan 31 + 1 month → Feb 28/29). ISO week dates support **days** and **years** only (not months).
+
+Gregorian (and other) rules are **proleptic**: the modern leap-year algorithm is applied for all years, including before the historical reform. That matches *Calendrical Calculations* and keeps conversions invertible via fixed day numbers.
+
 ## Testing
 
 This project uses **pytest** as the test runner and **Hypothesis** for property-based tests

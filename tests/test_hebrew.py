@@ -84,5 +84,6 @@ def test_marheshvan_kislev_lengths_sample():
 
 @pytest.mark.golden
 def test_arithmetic():
-    assert Hebrew().from_fixed(30) - Hebrew().from_fixed(10) == Hebrew().from_fixed(20)
-    assert Hebrew().from_fixed(30) + Hebrew().from_fixed(10) == Hebrew().from_fixed(40)
+    assert Hebrew().from_fixed(30) - Hebrew().from_fixed(10) == 20
+    assert Hebrew().from_fixed(30) + 10 == Hebrew().from_fixed(40)
+    assert Hebrew().from_fixed(30) - 10 == Hebrew().from_fixed(20)
